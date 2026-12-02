@@ -45,8 +45,6 @@ jobs:
     secrets: inherit
 
   al10:
-    needs: al9
-    if: ${{ !cancelled() }}
     uses: ./.github/workflows/build-nightly-release.yml
     permissions:
       contents: read
