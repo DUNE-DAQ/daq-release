@@ -62,6 +62,7 @@ jobs:
       output_image: ${{ steps.create_tags.outputs.output_image }}
       core_tag:     ${{ steps.create_tags.outputs.core_tag }}
       target_tag:   ${{ steps.create_tags.outputs.target_tag }}
+      runs_on:      ${{ steps.create_tags.outputs.runs_on}}
     defaults:
       run:
         shell: bash
@@ -78,16 +79,19 @@ jobs:
         jq -c -n --arg platform "$PLATFORM" --arg prefix "$PREFIX" --arg date "$date_tag" '
           {
             al9:  { label: "alma9",  suffix: "A9",  os: "almalinux9",
+                    runs_on: "daq",
                     input_image:  "ghcr.io/dune-daq/alma9-slim-externals:v2.3T",
                     output_image: "ghcr.io/dune-daq/nightly-release-alma9" },
             al10: { label: "alma10", suffix: "A10", os: "almalinux10",
+                    runs_on: { group: "dunedaq-build", labels: "alma10" },
                     input_image:  "ghcr.io/dune-daq/alma10-slim-externals:v2.3T",
                     output_image: "ghcr.io/dune-daq/nightly-release-alma10t" }
           }
           | (.[$platform] // ("unknown platform: \($platform)" | halt_error(1)))
           | . + {
               core_tag:   ($prefix + "B_DEV_"  + $date + "_" + .suffix),
-              target_tag: ($prefix + "FD_DEV_" + $date + "_" + .suffix)
+              target_tag: ($prefix + "FD_DEV_" + $date + "_" + .suffix),
+              runs_on:    (.runs_on | tojson)
             }
         ' > platforms.json
 
@@ -97,21 +101,18 @@ jobs:
     - uses: cvmfs-contrib/github-action-cvmfs@72f2a8d366043978d6aebee154bc9ed321c2f2a8
       with:
         cvmfs_repositories: 'dunedaq-development.opensciencegrid.org'
+
     - name: Check tag on cvmfs
       run: |
-        for tag in $(jq -r '.[].target_tag' platforms.json); do
-          if [[ -d /cvmfs/dunedaq-development.opensciencegrid.org/nightly/$tag ]]; then
-            echo "ERROR: Build area $tag already exists on CVMFS."; exit 1
-          fi
-        done
+        tag=${{ steps.create_tags.outputs.target_tag }}
+        if [[ -d /cvmfs/dunedaq-development.opensciencegrid.org/nightly/$tag ]]; then
+          echo "::error:: Build area $tag already exists on CVMFS."; exit 1
+        fi
 
   build_release:
     name: build_release (${{ needs.make_tags.outputs.label }})
-    runs-on:
-      group: dunedaq-build
-      labels: ${{ needs.make_tags.outputs.label }}
-
     needs: make_tags
+    runs-on: ${{ needs.make_tags.outputs.runs_on }}
     container:
       image: ${{ needs.make_tags.outputs.input_image }}
     defaults:
