@@ -112,7 +112,7 @@ jobs:
   build_release:
     name: build_release (${{ needs.make_tags.outputs.label }})
     needs: make_tags
-    runs-on: ${{ needs.make_tags.outputs.runs_on }}
+    runs-on: ${{ fromJSON(needs.make_tags.outputs.runs_on) }}
     container:
       image: ${{ needs.make_tags.outputs.input_image }}
     defaults:
@@ -368,4 +368,5 @@ jobs:
           echo "Removing $files_older_than_30_days"
           rm -f "$files_older_than_30_days"
         fi
+        find "${{ github.workspace }}/tarballs_for_upload" -name "*.tar.gz" -mtime +30 -print
 
