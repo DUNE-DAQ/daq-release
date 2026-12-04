@@ -26,7 +26,7 @@ on:
       max-tries:
         type: string
         description: 'Maximum number of polling attempts before timing out'
-        default: '60'
+        default: '90'
       interval:
         type: string
         description: 'Interval in seconds between polling attempts'
