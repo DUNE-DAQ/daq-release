@@ -16,15 +16,13 @@ function git_checkout_and_update_ci {
     branch="production/v4"
   fi
   for repo in "${repo_list[@]}"; do
-    irepo_arr=(${repo})
-    repo_name=${irepo_arr[0]//_/-}
     echo "--------------------------------------------------------------"
-    echo "********************* $repo_name *****************************"
-    git clone --quiet https://github.com/DUNE-DAQ/${repo_name}.git -b "$branch" || exit 3
-    pushd "${repo_name}" > /dev/null
+    echo "********************* $repo *****************************"
+    git clone --quiet https://github.com/DUNE-DAQ/${repo}.git -b "$branch" || exit 3
+    pushd "${repo}" > /dev/null
     mkdir -p .github/workflows
     if diff -q "$src_workflow_file" ".github/workflows/$dest_workflow_file" > /dev/null; then
-      echo "The workflow "$dest_workflow_file" in "$repo_name" is already up to date; continuing..."
+      echo "The workflow "$dest_workflow_file" in "$repo" is already up to date; continuing..."
       popd > /dev/null
       continue
     fi
