@@ -13,7 +13,7 @@ class Daqdatafilelibs(CMakePackage):
     homepage = "https://dune-daq-sw.readthedocs.io/en/latest/packages/daqdatafilelibs/"
     git =      "https://github.com/DUNE-DAQ/daqdatafilelibs.git"
 
-    maintainers = ["wesketchum"]
+    maintainers = ["wesketchum", "eflumerf"]
 
     version("XVERSIONX", commit="XHASHX")
 
