@@ -63,7 +63,7 @@ jobs:
 
   build_the_develop_release_spack:
     name: build_dev_release_spack
-    runs-on: daq
+    runs-on: mu2e-mc1-worker-18
     needs: make_tags
     container:
       image: ghcr.io/dune-daq/alma10-slim-externals:v2.3
@@ -124,7 +124,7 @@ jobs:
 
   update_image:
     name: update_spack_image_nightly
-    runs-on: daq
+    runs-on: mu2e-mc1-worker-18
     strategy:
       matrix:
         include:
@@ -209,7 +209,7 @@ jobs:
 
   generate_dbt_setup_release_env:
     name: generate_dbt_setup_release_env
-    runs-on: daq
+    runs-on: mu2e-mc1-worker-18
     needs: [make_tags, update_image]
     container:
       image: ghcr.io/dune-daq/nightly-release-alma10:development_v5${{ github.event.inputs.tag-prefix }}
@@ -247,7 +247,7 @@ jobs:
   publish_to_cvmfs:
     name: publish to cvmfs
     needs: [generate_dbt_setup_release_env, make_tags]
-    runs-on: daq
+    runs-on: mu2e-mc1-worker-18
 
     steps:
     - name: check_cvmfs_deployment
@@ -329,7 +329,7 @@ jobs:
 
   cleanup_tarballs:
     name: cleanup tarballs from runner
-    runs-on: daq
+    runs-on: mu2e-mc1-worker-18
     if: always()
     needs: publish_to_cvmfs
     steps:
