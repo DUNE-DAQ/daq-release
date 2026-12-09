@@ -141,6 +141,9 @@
         - name: daqpytools
           version: develop
           source:  github_DUNE-DAQ
+        - name: daqpyutils
+          version: develop
+          source:  github_DUNE-DAQ
         - name: decorator
           version: 5.2.1
           source:  pypi
