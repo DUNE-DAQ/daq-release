@@ -379,7 +379,7 @@ class DAQRelease:
                     iuser = i["source"].replace("github_", "")
 
                     if iversion == "develop" and not iname == "moo":
-                        (itag, ihash) = get_commit_hash(iname, iversion, iversion)
+                        (itag, ihash) = get_commit_hash(iname, self.overwrite_branch or iversion, iversion)
                         iline = f"git+https://github.com/{iuser}/{iname}@{ihash}#egg={iname}"
                     elif iname == "moo":
                         iline = f"git+https://github.com/{iuser}/{iname}@{iversion}#egg={iname}"

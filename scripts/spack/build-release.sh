@@ -226,7 +226,8 @@ if [[ "$NAME" != "coredaq" ]]; then
     cmd="/usr/bin/python3 scripts/spack/make-release-repo.py \
         -o ${SPACK_AREA} \
         --pyvenv-requirements \
-        -i ${release_yaml}"
+        -i ${release_yaml} \
+        ${possible_branch_arg}"
 
     echo $cmd
     $cmd || exit 8
