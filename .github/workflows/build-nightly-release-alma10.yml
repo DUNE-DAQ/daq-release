@@ -65,7 +65,7 @@ jobs:
     name: build_dev_release_spack
     runs-on:
       group: dunedaq-build
-      labels: [self-hosted, alma10]
+      labels: [dune-fnal-build, alma10]
     needs: make_tags
     container:
       image: ghcr.io/dune-daq/alma10-slim-externals:v2.3
@@ -128,7 +128,7 @@ jobs:
     name: update_spack_image_nightly
     runs-on:
       group: dunedaq-build
-      labels: [self-hosted, alma10]
+      labels: [dune-fnal-build, alma10]
     strategy:
       matrix:
         include:
@@ -215,7 +215,7 @@ jobs:
     name: generate_dbt_setup_release_env
     runs-on:
       group: dunedaq-build
-      labels: [self-hosted, alma10]
+      labels: [dune-fnal-build, alma10]
     needs: [make_tags, update_image]
     container:
       image: ghcr.io/dune-daq/nightly-release-alma10:development_v5${{ github.event.inputs.tag-prefix }}
@@ -255,7 +255,7 @@ jobs:
     needs: [generate_dbt_setup_release_env, make_tags]
     runs-on:
       group: dunedaq-build
-      labels: [self-hosted, alma10]
+      labels: [dune-fnal-build, alma10]
 
     steps:
     - name: check_cvmfs_deployment
@@ -339,7 +339,7 @@ jobs:
     name: cleanup tarballs from runner
     runs-on:
       group: dunedaq-build
-      labels: [self-hosted, alma10]
+      labels: [dune-fnal-build, alma10]
     if: always()
     needs: publish_to_cvmfs
     steps:
