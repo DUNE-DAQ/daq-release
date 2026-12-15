@@ -303,12 +303,11 @@ jobs:
         docker rm $unique_name
         docker system prune -f
 
-        #dir_for_env_scripts=$( find $unique_name -mindepth 1 -maxdepth 1 -type d -name "NFD*" )
         dir_for_env_scripts="$unique_name/${{ needs.make_tags.outputs.target_tag }}"
         cp ./fddaq-release/fddaq-dbt-setup-release-env.sh     $dir_for_env_scripts/dbt-setup-release-env.sh
         cp ./fddaq-rte/fddaq_app_rte.sh                       $dir_for_env_scripts/daq_app_rte.sh
 
-        kinit  -k -t $HOME/daq-nightly.keytab nightly-build/dune/daq.dunescience.org@FNAL.GOV
+        kinit -k -t $HOME/daq-nightly.keytab nightly-build/dune/daq.dunescience.org/dune-fnal-build02.fnal.gov@FNAL.GOV
 
         ssh -o StrictHostKeyChecking=no -l cvmfsdunedaqdev oasiscfs05.fnal.gov "cvmfs_server transaction dunedaq-development.opensciencegrid.org"
 
