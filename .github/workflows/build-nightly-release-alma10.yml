@@ -176,6 +176,16 @@ jobs:
           CORE_TAG: ${{needs.make_tags.outputs.core_tag}}
           TARGET_TAG: ${{needs.make_tags.outputs.target_tag}}
         run: |
+            echo "Am on $(hostname) as $(whoami)"
+            echo "umask is $(umask)"
+            mkdir new_dir
+            touch new_dir/new_file.txt
+            echo "ls -l:"
+            ls -lrt
+            echo ""
+            echo "ls -l new_dir:"
+            ls -lrt new_dir
+
             cd ${{ github.workspace }}/docker-build
             mkdir -p nightly
 
