@@ -85,6 +85,18 @@ jobs:
         echo "TARGET_RELEASE_DIR=/cvmfs/dunedaq-development.opensciencegrid.org/nightly/${{ needs.make_tags.outputs.target_tag }}" >> $GITHUB_ENV
         echo "OS=almalinux10" >> $GITHUB_ENV
 
+    - name: Check umask
+      run: |
+        echo "Am on $(hostname) as $(whoami)"
+        echo "umask is $(umask)"
+        mkdir new_dir
+        touch new_dir/new_file.txt
+        echo "ls -l:"
+        ls -lrt
+        echo ""
+        echo "ls -l new_dir:"
+        ls -lrt new_dir
+
     - name: setup directories and install spack for the coredaq release
       run: |
         source daq-release/scripts/spack/release-setup-tools.sh
@@ -179,6 +191,7 @@ jobs:
             fi
 
             cd ..
+            chmod -R go+rX nightly
             echo "FROM "${{ matrix.input_image }} > Dockerfile
             echo 'MAINTAINER John Freeman "jcfree@fnal.gov"' >> Dockerfile
             echo "ENV REFRESHED_AT ${CORE_TAG}" >> Dockerfile
