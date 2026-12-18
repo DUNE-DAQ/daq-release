@@ -178,6 +178,9 @@
         - name: daqdataformats
           version: "develop"
           commit: null
+        - name: daqdatafilelibs
+          version: "develop"
+          commit: null
         - name: datahandlinglibs
           version: "develop"
           commit: null
