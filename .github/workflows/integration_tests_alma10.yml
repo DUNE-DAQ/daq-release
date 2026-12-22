@@ -101,7 +101,7 @@ jobs:
         
         dbt-setup-release $DBT_ARGS $RELEASE_TAG
 
-        dunedaq_integtest_bundle.sh -r all -k ${{ matrix.test_name }} --junit-xml --dunerc-option log-level debug
+        dunedaq_integtest_bundle.sh -r all -k ${{ matrix.test_name }} --junit-xml --pytest-options "--dunerc-option log-level debug"
 
     - name: Copy log to persistent area
       if: ${{ steps.setup_and_run_test.conclusion == 'failure' }}
