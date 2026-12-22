@@ -230,10 +230,7 @@ class DAQRelease:
         repo_dir = os.path.join(repo_path, "spack-repo", "packages")
         template_dir = os.path.join(template_dir, "packages")
         for ipkg in self.rdict[self.rtype]:
-            if ipkg["name"] != "daq-cmake":
-                itemp = os.path.join(template_dir, ipkg["name"], 'package.py')
-            else:
-                itemp = os.path.join(template_dir, "daq_cmake", 'package.py')
+            itemp = os.path.join(template_dir, ipkg["name"].replace("-", "_"), 'package.py')
 
             if not os.path.exists(itemp):
                 print(f"Error: template file {itemp} is not found!")
@@ -258,7 +255,7 @@ class DAQRelease:
                 else:
                     lines = lines.replace("XDBPATHX", "")
 
-            ipkg_dir = os.path.join(repo_dir, ipkg["name"])
+            ipkg_dir = os.path.join(repo_dir, ipkg["name"].replace("-", "_"))
             os.makedirs(ipkg_dir)
             ipkgpy = os.path.join(ipkg_dir, "package.py")
             with open(ipkgpy, 'w') as o:
