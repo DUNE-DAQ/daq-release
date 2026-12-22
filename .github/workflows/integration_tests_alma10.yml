@@ -43,7 +43,7 @@ jobs:
           fi
           timestamp=$(date +"%Y-%m-%d-%H%M%Z")
           persistent_log_dir=/home/github/github-actions/pytest-logs-${timestamp}
-          integtest_output_path=${{ github.workspace }}/integration_tests_${release_tag}
+          integtest_output_path=/home/github/integration_tests_${release_tag}
 
           echo "release_tag=${release_tag}"  >>  "$GITHUB_OUTPUT"
           echo "timestamp=${timestamp}" >> "$GITHUB_OUTPUT"
