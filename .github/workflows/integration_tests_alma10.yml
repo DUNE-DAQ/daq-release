@@ -39,11 +39,11 @@ jobs:
           tag="${{ inputs.release-tag }}"
           release_tag="${tag:-last_fddaq}"
           if [[ "$release_tag" == "last_fddaq" ]]; then
-            release_tag="NFD_DEV_$(date +%y%m%d)_A9"
+            release_tag="NFD_DEV_$(date +%y%m%d)_A10"
           fi
           timestamp=$(date +"%Y-%m-%d-%H%M%Z")
-          persistent_log_dir=/home/nfs/dunedaq/github-actions/pytest-logs-${timestamp}
-          integtest_output_path=/home/nfs/dunedaq/actions-runner/_work/daq-release/daq-release/integration_tests_${release_tag}
+          persistent_log_dir=/home/github/github-actions/pytest-logs-${timestamp}
+          integtest_output_path=${{ github.workspace }}/integration_tests_${release_tag}
 
           echo "release_tag=${release_tag}"  >>  "$GITHUB_OUTPUT"
           echo "timestamp=${timestamp}" >> "$GITHUB_OUTPUT"
@@ -58,7 +58,9 @@ jobs:
 
   integration_tests:
     name: integration_tests
-    runs-on: daq
+    runs-on:
+      group: dunedaq-build
+      labels: [alma10]
     timeout-minutes: 30
     needs: make_variables
     strategy:
@@ -124,7 +126,9 @@ jobs:
           "$pytest_current_dir"/ "$PERSISTENT_LOG_DIR/${{ matrix.test_name }}"/
 
   store_and_upload_logs:
-    runs-on: daq
+    runs-on:
+      group: dunedaq-build
+      labels: [alma10]
     timeout-minutes: 5
     needs: [make_variables, integration_tests]
     if: always()
@@ -146,13 +150,9 @@ jobs:
         rm -rf ${{ needs.make_variables.outputs.integtest_output_path }}
     - name: Delete old log directories
       run: |
-        old_dirs=$(find /home/nfs/dunedaq/github-actions -mindepth 1 -maxdepth 1 -type d -mtime +7)
+        old_dirs=$(find /home/github/github-actions -mindepth 1 -maxdepth 1 -type d -mtime +7)
         echo "Removing the following directories that are more than 7 days old: $old_dirs"
         rm -rf $old_dirs
-    # Integration tests can sometimes collide with stale processes, leading to timeout
-    - name: Kill stale gunicorn processes
-      run: |
-        /home/nfs/dunedaq/kill_stale_gunicorn_processes.sh
 
   parse_and_upload_results:
     runs-on: ubuntu-latest
