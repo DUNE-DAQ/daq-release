@@ -1,0 +1,78 @@
+# Copyright 2013-2019 Lawrence Livermore National Security, LLC and other
+# Spack Project Developers. See the top-level COPYRIGHT file for details.
+#
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+
+import os
+
+from spack_repo.builtin.build_systems.cmake import CMakePackage
+from spack.package import *
+#libdir="%s/var/spack/repos/fnal_art/lib" % os.environ["SPACK_ROOT"]
+#if not libdir in sys.path:
+#    sys.path.append(libdir)
+
+
+
+def patcher(x):
+    cetmodules_20_migrator(".","artg4tk","9.07.01")
+
+
+def sanitize_environments(*args):
+    for env in args:
+        for var in ('PATH', 'CET_PLUGIN_PATH',
+                    'LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'LIBRARY_PATH',
+                    'CMAKE_INSTALL_RPATH', 'CMAKE_PREFIX_PATH', 'ROOT_INCLUDE_PATH'):
+            env.prune_duplicate_paths(var)
+            env.deprioritize_system_paths(var)
+
+
+class CetlibExcept(CMakePackage):
+    """Exception libraries for the art suite."""
+
+    homepage = 'https://github.com/art-framework-suite/cetlib-except'
+    git_base = 'https://github.com/art-framework-suite/cetlib-except.git'
+    url = 'https://github.com/art-framework-suite/cetlib-except/archive/refs/tags/v1_07_04.tar.gz'
+
+    version('1.07.04', tag='v1_07_04', git=git_base, get_full_repo=True)
+
+
+    variant('cxxstd',
+            default='17',
+            values=('14', '17'),
+            multi=False,
+            description='Use the specified C++ standard when building.')
+
+    depends_on('cmake@3.23.1', type='build')
+
+    for build_type in ["Debug", "Release", "RelWithDebInfo"]:
+        depends_on(f'cetmodules build_type={build_type}', when=f'build_type={build_type}', type='build')
+#        depends_on(f'cetpkgsupport build_type={build_type}', when=f'build_type={build_type}', type=('build','run'))
+    
+    depends_on('catch2@2.13.10', type=('build','run'))
+
+    if 'SPACKDEV_GENERATOR' in os.environ:
+        generator = os.environ['SPACKDEV_GENERATOR']
+        if generator.endswith('Ninja'):
+            depends_on('ninja', type='build')
+
+#    def url_for_version(self, version):
+#        url = 'https://cdcvs.fnal.gov/cgi-bin/git_archive.cgi/cvs/projects/cetlib_except.v{0}.tbz2'
+#        return url.format(version.underscored)
+
+#    def cmake_args(self):
+#        args = ['-DCMAKE_CXX_STANDARD={0}'.
+#                format(self.spec.variants['cxxstd'].value)]
+#        return args
+
+    def cmake_args(self):
+        return [self.define("CMAKE_CXX_STANDARD", self.spec.variants["cxxstd"].value)]
+
+    def setup_build_environment(self, env):
+        env.prepend_path("PATH", os.path.join(self.build_directory, "bin"))
+        sanitize_environments(env)
+
+    @run_after('install')
+    def rename_README(self):
+        import os
+        os.rename( join_path(self.spec.prefix, "README"),
+                   join_path(self.spec.prefix, "README_%s"%self.spec.name))
