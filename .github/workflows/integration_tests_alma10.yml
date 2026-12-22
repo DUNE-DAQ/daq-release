@@ -60,7 +60,7 @@ jobs:
     name: integration_tests
     runs-on:
       group: dunedaq-build
-      labels: [alma10]
+      labels: [alma10, 64core]
     timeout-minutes: 30
     needs: make_variables
     strategy:
@@ -128,7 +128,7 @@ jobs:
   store_and_upload_logs:
     runs-on:
       group: dunedaq-build
-      labels: [alma10]
+      labels: [alma10, 64core]
     timeout-minutes: 5
     needs: [make_variables, integration_tests]
     if: always()
