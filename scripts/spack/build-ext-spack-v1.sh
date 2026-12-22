@@ -26,6 +26,12 @@ if [[ ! -n $EXT_VERSION || ! -n $SPACK_VERSION || ! -n $GCC_VERSION || ! -n $ARC
     exit 1
 fi
 
+if [[ "$SPACK_VERSION" == "1.2.3" ]]; then
+    export SPACK_PACKAGE_API=2.5
+else
+    echo "Error: need to confirm the Spack package API for the version of Spack you requested to run this script" >&2
+    exit 105
+fi
 
 
 starttime=$( date )
@@ -68,30 +74,25 @@ fi
 if $fresh_build; then
 
 ### Step 2.0 -- wipe out any pre-existing repos
-    rm -rf $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo-externals \
-       $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo \
-       $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo-${DAQ_RELEASE} \
+    rm -rf $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack_repo \
        $SPACK_ROOT/etc/spack/defaults/base/repos.yaml
 
-if false; then
+    mkdir -p $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack_repo
     
 ### Step 2.1 -- add spack repos for external packages maintained by DUNE DAQ
     
-    cp -rp $DAQ_RELEASE_DIR/spack-repos/externals-spack-v1 $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo-externals
-    find $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo-externals | xargs chmod a+rx  # Needed to ensure users' work areas will be able to access files here
+    cp -rp $DAQ_RELEASE_DIR/spack-repos/externals-spack-v1 $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack_repo/nonbuiltin_externals
+    find $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack_repo/nonbuiltin_externals | xargs chmod a+rx  # Needed to ensure users' work areas will be able to access files here
 
-
-    
 ### Step 2.2 -- add spack repos for DUNE DAQ packages
 
     pushd $DAQ_RELEASE_DIR
 
     cmd="python3 scripts/spack/make-release-repo.py -u \
--b develop \
 -i configs/coredaq/fddaq-develop/release.yaml \
 -t spack-repos/coredaq-repo-template-spack-v1 \
 -r ${DAQ_RELEASE} \
--o ${SPACK_EXTERNALS}/spack-${SPACK_VERSION} \
+-o ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo \
 -b develop
 "
 
@@ -105,38 +106,58 @@ if false; then
     
     popd
 
-    make_release_repo_outdir=${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack-repo
+    # make-release-repo.py creates repo whose directory is
+    # called spack-repo, while Spack v1 requires repos to be in a
+    # subdirectory called spack_repo. Yes, it's confusing. 
+
+    make_release_repo_outdir=${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/spack-repo
 
     if [[ -d $make_release_repo_outdir ]] ; then
-	mv ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack-repo $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack-repo-${DAQ_RELEASE}
+	mv ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/spack-repo $SPACK_EXTERNALS/spack-${SPACK_VERSION}/spack_repo/coredaq || exit 110
     else
 	echo "make-release-repo.py returned 0, but no $make_release_repo_outdir directory is found; some assumption is being broken. Exiting..." >&2
 	exit 101
     fi
 
-fi # end if-false block
-    
+### Step 2.2.1 - at least for now, don't touch make-release-repo.py,
+### which creates a repo.yaml file that's incompatible with Spack
+### v1. Instead, create it by hand here, and clobber the created one
+### with it
+
+    if [[ -e ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/coredaq/repo.yaml ]]; then
+	rm -f ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/coredaq/repo.yaml
+    else
+	echo "there's a flaw in your logic somewhere" >&2
+	exit 106
+    fi
+
+cat <<EOT > ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/coredaq/repo.yaml
+repo:
+  namespace: 'coredaq'
+  api: v${SPACK_PACKAGE_API}
+EOT
+
 ### Step 2.3 -- change spack repos.yaml to include the two repos created above
 
 # Commit e1800558a719db8096e25e670c4368cf2bdc3b37 was the most recent
 # commit of spack-packages prior to Spack v1.2.3 being released on
 # Dec. 16, 2026
     
-cat <<EOT > $SPACK_ROOT/etc/spack/defaults/base/repos.yaml
-repos:
-  builtin:
-    git: https://github.com/spack/spack-packages.git
-    commit: e1800558a719db8096e25e670c4368cf2bdc3b37
-EOT
-
 # cat <<EOT > $SPACK_ROOT/etc/spack/defaults/base/repos.yaml
 # repos:
-#   ${DAQ_RELEASE}: ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack-repo-${DAQ_RELEASE}
-#   dunedaq-externals: ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack-repo-externals
 #   builtin:
 #     git: https://github.com/spack/spack-packages.git
 #     commit: e1800558a719db8096e25e670c4368cf2bdc3b37
 # EOT
+
+cat <<EOT > $SPACK_ROOT/etc/spack/defaults/base/repos.yaml
+repos:
+  coredaq: ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/coredaq
+  nonbuiltin_externals: ${SPACK_EXTERNALS}/spack-${SPACK_VERSION}/spack_repo/nonbuiltin_externals
+  builtin:
+    git: https://github.com/spack/spack-packages.git
+    commit: e1800558a719db8096e25e670c4368cf2bdc3b37
+EOT
 
 
 ## Step 3 -- update spack config
@@ -164,6 +185,7 @@ if $fresh_build || [[ "$retval" != "0" ]]; then
 fi
 
 spack load gcc@${GCC_VERSION} || exit 12
+
 spack compiler find || exit 13
 
 #if [[ -e $HOME/.spack/linux/compilers.yaml ]]; then
@@ -246,7 +268,6 @@ done
 
 spack find -l | sort |& tee /log/externals_list.txt
 
-echo "Calling spack clean -a ..."
 spack clean -a
 
 endtime=$( date )
