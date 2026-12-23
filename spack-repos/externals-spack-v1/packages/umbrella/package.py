@@ -16,5 +16,5 @@ class Umbrella(BundlePackage):
     version("uninstallme")
 
     depends_on("coredaq")
-    depends_on("dbe")
-    depends_on("llvm")
+    #depends_on("dbe")
+    #depends_on("llvm")
