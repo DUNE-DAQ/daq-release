@@ -48,6 +48,19 @@ test -d $DAQ_RELEASE_DIR                   || exit 2
 test -d /cvmfs/dunedaq.opensciencegrid.org || exit 3
 test -d /log                               || exit 4   
 
+if [[ -d /root/.spack ]]; then
+    read -r -p "/root/.spack found; delete (y/n)?" response
+
+    if [[ $response =~ [yY] ]]; then
+	echo "Removing /root/.spack"
+	rm -rf /root/.spack
+	sleep 2
+    else
+	echo "Not removing /root/.spack"
+	sleep 2
+    fi
+fi
+
 ## Step 1 -- obtain and set up spack
 export SPACK_EXTERNALS=/cvmfs/dunedaq.opensciencegrid.org/spack/externals/ext-v${EXT_VERSION}
 mkdir -p $SPACK_EXTERNALS
@@ -184,7 +197,9 @@ if $fresh_build || [[ "$retval" != "0" ]]; then
     spack install --deprecated gcc@${GCC_VERSION} +binutils arch=${ARCH} |& tee /log/spack_install_gcc.txt || exit 8
 fi
 
-spack load gcc@${GCC_VERSION} || exit 12
+echo "Hack alert, using a specific hash for gcc"
+spack load /gmfzriu || exit 12
+#spack load gcc@${GCC_VERSION} || exit 12
 
 spack compiler find || exit 13
 
@@ -197,32 +212,31 @@ gcc_hash=$( spack find -l --loaded gcc@${GCC_VERSION} | sed -r -n 's/^(\w{7}) gc
 
 spack clean -a
 
-echo "Able to build gcc without any apparent problems; exiting..."
-exit 0
-
 cp -rp $DAQ_RELEASE_DIR/spack-repos/externals/packages/umbrella $(spack location -p coredaq)
 
 ## Step 5 -- check all specs, then install
 
-coredaq_spec="coredaq@${DAQ_RELEASE}%gcc@${GCC_VERSION} build_type=RelWithDebInfo arch=${ARCH}"
+coredaq_spec="coredaq@${DAQ_RELEASE} build_type=RelWithDebInfo arch=${ARCH}"
 
-dbe_spec="dbe%gcc@${GCC_VERSION} build_type=RelWithDebInfo arch=${ARCH} ^qt@5.15.9:~sql~ssl~tools"
+dbe_spec="dbe build_type=RelWithDebInfo arch=${ARCH} ^qt@5.15.9:~sql~ssl~tools"
 
-boost_spec="boost@1.85.0%gcc@${GCC_VERSION}+atomic+chrono~clanglibcpp+container+context~contract~coroutine+date_time~debug+exception~fiber+filesystem+graph~graph_parallel~icu+iostreams~json+locale+log+math~mpi+multithreaded~nowide~numpy~pic+program_options~python+random+regex+serialization+shared+signals~singlethreaded~stacktrace+system~taggedlayout+test+thread+timer~type_erasure~versionedlayout+wave"
+#boost_spec="boost@1.85.0+atomic+chrono~clanglibcpp+container+context~contract~coroutine+date_time~debug+exception~fiber+filesystem+graph~graph_parallel~icu+iostreams~json+locale+log+math~mpi+multithreaded~nowide~numpy~pic+program_options~python+random+regex+serialization+shared+signals~singlethreaded~stacktrace+system~taggedlayout+test+thread+timer~type_erasure~versionedlayout+wave"
 
-llvm_spec="llvm@19.1.7%gcc@${GCC_VERSION}~gold~libomptarget~lld~lldb~lua~polly build_type=MinSizeRel compiler-rt=none libcxx=none libunwind=none targets=none arch=${ARCH}"
+boost_spec="boost@1.85.0"
+
+llvm_spec="llvm@19.1.7~gold~libomptarget~lld~lldb~lua~polly build_type=MinSizeRel compiler-rt=none libcxx=none libunwind=none targets=none arch=${ARCH}"
 
 dpdk_spec="dpdk max_lcores=512"
 
-# Prevent a second build of gcc@${GCC_VERSION}
-gcc_spec="/${gcc_hash}"
+#umbrella_spec="umbrella ^$coredaq_spec ^$dbe_spec ^$llvm_spec ^$boost_spec ^$dpdk_spec"
 
-umbrella_spec="umbrella ^$gcc_spec ^$coredaq_spec ^$dbe_spec ^$llvm_spec ^$boost_spec ^$dpdk_spec"
-#echo "JCF, Dec-12-2025: FOR DEVELOPMENT PURPOSES, SKIPPING llvm BUILD FOR NOW" >&2
+echo "JCF, Dec-12-2025: FOR DEVELOPMENT PURPOSES, SKIPPING llvm AND dbe BUILDS FOR NOW" >&2
+umbrella_spec="umbrella ^gcc@14.3.0 ^$coredaq_spec ^$boost_spec ^$dpdk_spec"
+
 #echo "JCF, Dec-17-2025: also force version of py-openpyxl" >&2
 
-#umbrella_spec="umbrella ^$gcc_spec ^$coredaq_spec ^$dbe_spec ^$boost_spec ^$dpdk_spec ^py-openpyxl@3.1.2"
-#umbrella_spec="umbrella ^$gcc_spec ^$coredaq_spec ^$dbe_spec ^$boost_spec ^$dpdk_spec"
+#umbrella_spec="umbrella ^$coredaq_spec ^$dbe_spec ^$boost_spec ^$dpdk_spec ^py-openpyxl@3.1.2"
+#umbrella_spec="umbrella ^$coredaq_spec ^$dbe_spec ^$boost_spec ^$dpdk_spec"
 
 echo $umbrella_spec
 
@@ -239,7 +253,7 @@ fi
 ## Step 6 -- install graphviz, useful for generating plots after
 ## daqconf's create_config_plot program has created a DOT file
 
-spack install --reuse graphviz@8.0.5%gcc@${GCC_VERSION}~doc+expat~ghostscript~gtkplus~gts~java~libgd~pangocairo~poppler~qt~quartz~x build_system=autotools arch=${ARCH} || exit 11
+spack install --reuse graphviz@8.0.5~doc+expat~ghostscript~gtkplus~gts~java~libgd~pangocairo~poppler~qt~quartz~x build_system=autotools arch=${ARCH} || exit 11
 
 ## Step 7 -- remove DAQ packages and umbrella packages
 
